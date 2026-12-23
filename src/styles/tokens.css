@@ -1,0 +1,85 @@
+/* ============================================================================
+ * CHRONISIL.FUN // Titanium Volt Design Tokens
+ * Dark (default): Deep Carbon + Titanium Silver + Acid Volt
+ * Light: Brushed Aluminum + Carbon Ink + High-Contrast Volt Fills
+ * ============================================================================ */
+
+:root,
+[data-theme='dark'] {
+  --bg: #08090b;
+  --bg-elevated: #0c0e12;
+  --surface: #0f1115;
+  --surface-2: #15181f;
+  --surface-hover: #1a1e27;
+
+  --border: rgba(214, 222, 235, 0.14);
+  --border-strong: rgba(214, 222, 235, 0.28);
+  --grid-line: rgba(214, 222, 235, 0.055);
+  --spotlight: rgba(212, 255, 0, 0.085);
+
+  --text: #f4f6fa;
+  --text-secondary: #c5cdd9;
+  --muted: #8c95a6;
+
+  --accent: #d4ff00;
+  --accent-hover: #e2ff4d;
+  --accent-ink: #08090b;
+  --accent-text: #d4ff00;
+  --accent-border: rgba(212, 255, 0, 0.45);
+  --accent-soft: rgba(212, 255, 0, 0.09);
+
+  --danger: #ff3b5c;
+  --danger-soft: rgba(255, 59, 92, 0.14);
+  --signal: #00e5a0;
+  --signal-soft: rgba(0, 229, 160, 0.12);
+
+  --header-bg: rgba(8, 9, 11, 0.78);
+  --modal-backdrop: rgba(4, 5, 7, 0.76);
+  --shadow-hard: 0 18px 48px rgba(0, 0, 0, 0.55);
+
+  --font-display: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --ease-sharp: cubic-bezier(0.2, 0.9, 0.2, 1);
+  --t-fast: 120ms;
+  --t-med: 200ms;
+
+  --mx: 50vw;
+  --my: 24vh;
+}
+
+[data-theme='light'] {
+  --bg: #eceff3;
+  --bg-elevated: #e4e8ee;
+  --surface: #ffffff;
+  --surface-2: #f5f7fa;
+  --surface-hover: #eef1f6;
+
+  --border: rgba(11, 13, 17, 0.14);
+  --border-strong: rgba(11, 13, 17, 0.34);
+  --grid-line: rgba(11, 13, 17, 0.055);
+  --spotlight: rgba(11, 13, 17, 0.055);
+
+  --text: #0b0d11;
+  --text-secondary: #2b323d;
+  --muted: #566070;
+
+  /* High-contrast rule: Acid Volt fill always carries dark ink; text on white uses #3A5200 */
+  --accent: #c8f200;
+  --accent-hover: #b8e000;
+  --accent-ink: #0b0d11;
+  --accent-text: #3a5200;
+  --accent-border: rgba(58, 82, 0, 0.42);
+  --accent-soft: rgba(200, 242, 0, 0.22);
+
+  --danger: #d91e41;
+  --danger-soft: rgba(217, 30, 65, 0.11);
+  --signal: #008a5e;
+  --signal-soft: rgba(0, 138, 94, 0.11);
+
+  --header-bg: rgba(236, 239, 243, 0.84);
+  --modal-backdrop: rgba(11, 13, 17, 0.48);
+  --shadow-hard: 0 18px 48px rgba(11, 13, 17, 0.16);
+}
