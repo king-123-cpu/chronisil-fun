@@ -3,10 +3,13 @@ import { CommandPalette } from './components/CommandPalette';
 import { Footer } from './components/Footer';
 import { Header } from './components/Header';
 import { Hero } from './components/Hero';
+import { HistoryChronicle } from './components/HistoryChronicle';
 import { LabSection } from './components/LabSection';
 import { MatrixOverlay } from './components/MatrixOverlay';
-import { NowBento } from './components/NowBento';
-import { Timeline } from './components/Timeline';
+import { NewsRadar } from './components/NewsRadar';
+import { NewsTicker } from './components/NewsTicker';
+import { RandomNewsModal, type RandomPickPayload } from './components/RandomNewsModal';
+import { useNewsFeed } from './hooks/useNewsFeed';
 
 const THEME_KEY = 'chronisil-theme';
 const BEST_REFLEX_KEY = 'chronisil-best-reflex';
@@ -35,8 +38,28 @@ export default function App() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [matrixActive, setMatrixActive] = useState(false);
   const [bestReflexMs, setBestReflexMs] = useState<number | null>(loadBestReflex);
+  const [randomPick, setRandomPick] = useState<RandomPickPayload | null>(null);
 
-  // Sync theme attribute, meta theme-color & localStorage
+  const {
+    data,
+    loading,
+    refreshing,
+    error,
+    refresh,
+    savedItems,
+    savedUrls,
+    toggleSave,
+  } = useNewsFeed();
+
+  const newsItems = data?.items ?? [];
+  const historyItems = data?.history ?? [];
+  const sources = data?.sources ?? [];
+  const onlineSourceCount = sources.filter((s) => s.ok).length;
+  const todayFallback = new Date();
+  const dateLabel =
+    data?.dateLabel ??
+    `${String(todayFallback.getMonth() + 1).padStart(2, '0')}月${String(todayFallback.getDate()).padStart(2, '0')}日`;
+
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     const meta = document.querySelector('meta[name="theme-color"]');
@@ -50,7 +73,6 @@ export default function App() {
     }
   }, [theme]);
 
-  // Global Ctrl+K / Cmd+K shortcut
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
@@ -62,7 +84,6 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  // Pointer-tracking radial spotlight without React re-renders
   useEffect(() => {
     let rafId = 0;
     let nextX = window.innerWidth * 0.5;
@@ -109,6 +130,23 @@ export default function App() {
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, []);
 
+  const handleRandomPick = useCallback(() => {
+    const pool: RandomPickPayload[] = [
+      ...newsItems.map((item) => ({ kind: 'news' as const, item })),
+      ...historyItems.map((item) => ({ kind: 'history' as const, item })),
+    ];
+    if (pool.length === 0) return;
+    let next = pool[Math.floor(Math.random() * pool.length)];
+    if (pool.length > 1 && randomPick) {
+      let guard = 0;
+      while (next.item.id === randomPick.item.id && guard < 6) {
+        next = pool[Math.floor(Math.random() * pool.length)];
+        guard += 1;
+      }
+    }
+    setRandomPick(next);
+  }, [newsItems, historyItems, randomPick]);
+
   return (
     <>
       <div className="bg-stage" aria-hidden="true">
@@ -124,21 +162,52 @@ export default function App() {
           onOpenPalette={() => setPaletteOpen(true)}
         />
 
+        <NewsTicker items={newsItems} />
+
         <main>
           <Hero
             bestReflexMs={bestReflexMs}
-            onOpenPalette={() => setPaletteOpen(true)}
+            onlineSourceCount={onlineSourceCount}
+            totalSourceCount={sources.length}
+            totalStories={newsItems.length}
+            historyCount={historyItems.length}
+            refreshing={refreshing || loading}
+            onRefresh={refresh}
+            onRandomPick={handleRandomPick}
             onJumpToLab={handleJumpToLab}
           />
-          <Timeline />
+
+          <NewsRadar
+            items={newsItems}
+            savedItems={savedItems}
+            savedUrls={savedUrls}
+            sources={sources}
+            syncedAt={data?.syncedAt}
+            cached={data?.cached}
+            loading={loading}
+            refreshing={refreshing}
+            error={error}
+            onRefresh={refresh}
+            onToggleSave={toggleSave}
+            onRandomPick={handleRandomPick}
+          />
+
+          <HistoryChronicle
+            dateLabel={dateLabel}
+            items={historyItems}
+            loading={loading}
+          />
+
           <LabSection
             theme={theme}
             bestReflexMs={bestReflexMs}
+            newsItems={newsItems}
+            historyItems={historyItems}
             onNewBestReflex={handleNewBestReflex}
             onToggleTheme={handleToggleTheme}
             onTriggerMatrix={() => setMatrixActive(true)}
+            onRandomPick={handleRandomPick}
           />
-          <NowBento />
         </main>
 
         <Footer />
@@ -147,9 +216,18 @@ export default function App() {
       <CommandPalette
         open={paletteOpen}
         theme={theme}
+        newsItems={newsItems}
         onClose={() => setPaletteOpen(false)}
         onToggleTheme={handleToggleTheme}
         onTriggerMatrix={() => setMatrixActive(true)}
+        onRefreshNews={refresh}
+        onRandomPick={handleRandomPick}
+      />
+
+      <RandomNewsModal
+        pick={randomPick}
+        onClose={() => setRandomPick(null)}
+        onNext={handleRandomPick}
       />
 
       <MatrixOverlay active={matrixActive} onClose={() => setMatrixActive(false)} />

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { NOW_ITEMS, SITE_PROFILE } from '../../data/siteData';
+import { SITE_PROFILE } from '../../data/siteData';
+import type { HistoryItem, NewsItem } from '../../types/news';
 
 type LineKind = 'cmd' | 'sys' | 'ok' | 'err';
 
@@ -9,20 +10,26 @@ interface TermLine {
   text: string;
 }
 
-const QUICK_COMMANDS = ['help', 'whoami', 'time', 'status', 'now', 'reflex', 'theme', 'matrix', 'clear'];
+const QUICK_COMMANDS = ['news', 'today', 'random', 'matrix', 'theme', 'reflex', 'time', 'clear'];
 
 interface MiniTerminalProps {
   theme: 'dark' | 'light';
   bestReflexMs: number | null;
+  newsItems: NewsItem[];
+  historyItems: HistoryItem[];
   onToggleTheme: () => void;
   onTriggerMatrix: () => void;
+  onRandomPick: () => void;
 }
 
 export function MiniTerminal({
   theme,
   bestReflexMs,
+  newsItems,
+  historyItems,
   onToggleTheme,
   onTriggerMatrix,
+  onRandomPick,
 }: MiniTerminalProps) {
   const nextId = useRef(3);
   const outputRef = useRef<HTMLDivElement>(null);
@@ -30,8 +37,8 @@ export function MiniTerminal({
   const [history, setHistory] = useState<string[]>([]);
   const [histIdx, setHistIdx] = useState<number>(-1);
   const [lines, setLines] = useState<TermLine[]>([
-    { id: 1, kind: 'sys', text: 'CHRONISIL.OS v1.0 // TITANIUM VOLT CONSOLE' },
-    { id: 2, kind: 'sys', text: '输入 "help" 查看可用指令，或直接点击下方快捷芯片。' },
+    { id: 1, kind: 'sys', text: 'CHRONISIL.OS v2.0 // LIVE NEWS CONSOLE' },
+    { id: 2, kind: 'sys', text: '输入 "news" 读最新头条，"today" 看历史上的今天，"random" 抽奇闻盲盒。' },
   ]);
 
   const append = (entries: Array<{ kind: LineKind; text: string }>) => {
@@ -72,10 +79,11 @@ export function MiniTerminal({
             kind: 'sys',
             text: [
               'AVAILABLE COMMANDS:',
-              '  whoami   — 站点主人与定位信息',
+              '  news     — 打印前 5 条实时情报头条',
+              '  today    — 查看 3 条「历史上的今天」事件',
+              '  random   — 随机抽取一条新闻 / 历史盲盒',
               '  time     — 读取当前高精度本地时间',
-              '  status   — 边缘部署与主题状态',
-              '  now      — 当前正在关注的事情',
+              '  status   — 边缘节点与源数量状态',
               '  reflex   — 查看个人最佳反应速度',
               '  theme    — 一键切换 Dark / Light 模式',
               '  matrix   — 触发酸橙伏特代码雨彩蛋',
@@ -84,11 +92,45 @@ export function MiniTerminal({
           },
         ]);
         break;
+      case 'news':
+        if (newsItems.length === 0) {
+          append([{ kind: 'sys', text: '情报流正在同步中，请稍后再试。' }]);
+        } else {
+          append([
+            {
+              kind: 'ok',
+              text: newsItems
+                .slice(0, 5)
+                .map((n, i) => `[0${i + 1}] (${n.source}) ${n.title}`)
+                .join('\n'),
+            },
+          ]);
+        }
+        break;
+      case 'today':
+        if (historyItems.length === 0) {
+          append([{ kind: 'sys', text: '历史事件仍在拉取中。' }]);
+        } else {
+          append([
+            {
+              kind: 'ok',
+              text: historyItems
+                .slice(0, 3)
+                .map((h) => `[${h.year}] ${h.text}`)
+                .join('\n'),
+            },
+          ]);
+        }
+        break;
+      case 'random':
+        append([{ kind: 'ok', text: 'OPENING RANDOM DROP SPOTLIGHT...' }]);
+        onRandomPick();
+        break;
       case 'whoami':
         append([
           {
             kind: 'ok',
-            text: `${SITE_PROFILE.handle} // ${SITE_PROFILE.role}\n${SITE_PROFILE.headlineZh}\nGitHub: ${SITE_PROFILE.githubUrl}`,
+            text: `${SITE_PROFILE.handle} // ${SITE_PROFILE.headlineZh}\nRepo: ${SITE_PROFILE.repoUrl}`,
           },
         ]);
         break;
@@ -104,15 +146,7 @@ export function MiniTerminal({
         append([
           {
             kind: 'ok',
-            text: `DOMAIN : ${SITE_PROFILE.brand}\nHOST   : Cloudflare Workers (Static Assets)\nTHEME  : ${theme.toUpperCase()}\nSTATUS : ALL SYSTEMS OPERATIONAL`,
-          },
-        ]);
-        break;
-      case 'now':
-        append([
-          {
-            kind: 'sys',
-            text: NOW_ITEMS.map((i) => `[${i.status}] ${i.label}: ${i.title}`).join('\n'),
+            text: `DOMAIN  : ${SITE_PROFILE.brand}\nHOST    : Cloudflare Workers + /api/news\nSTORIES : ${newsItems.length} live / ${historyItems.length} history\nTHEME   : ${theme.toUpperCase()}`,
           },
         ]);
         break;
@@ -182,9 +216,9 @@ export function MiniTerminal({
       <div className="lab-card-head">
         <div className="lab-title-group">
           <span className="lab-code">LAB-03</span>
-          <h3 className="lab-title">Mini Terminal // 交互控制台</h3>
+          <h3 className="lab-title">Mini Terminal // 情报控制台</h3>
         </div>
-        <span className="lab-meta">TRY: matrix / theme / whoami</span>
+        <span className="lab-meta">TRY: news / today / random / matrix</span>
       </div>
 
       <div className="terminal-shell">
@@ -204,7 +238,7 @@ export function MiniTerminal({
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="输入指令并按回车..."
+            placeholder="输入 news / today / random / matrix..."
             autoComplete="off"
             spellCheck={false}
             aria-label="Terminal command input"

@@ -2,9 +2,12 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
   Clock,
-  Copy,
+  Dices,
   ExternalLink,
+  History,
   Moon,
+  Newspaper,
+  RefreshCw,
   Search,
   Sparkles,
   Sun,
@@ -12,6 +15,7 @@ import {
   Timer,
 } from 'lucide-react';
 import { SITE_PROFILE } from '../data/siteData';
+import type { NewsItem } from '../types/news';
 
 export interface PaletteAction {
   id: string;
@@ -25,17 +29,23 @@ export interface PaletteAction {
 interface CommandPaletteProps {
   open: boolean;
   theme: 'dark' | 'light';
+  newsItems: NewsItem[];
   onClose: () => void;
   onToggleTheme: () => void;
   onTriggerMatrix: () => void;
+  onRefreshNews: () => void;
+  onRandomPick: () => void;
 }
 
 export function CommandPalette({
   open,
   theme,
+  newsItems,
   onClose,
   onToggleTheme,
   onTriggerMatrix,
+  onRefreshNews,
+  onRandomPick,
 }: CommandPaletteProps) {
   const [query, setQuery] = useState('');
   const [selectedIdx, setSelectedIdx] = useState(0);
@@ -47,28 +57,44 @@ export function CommandPalette({
       if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     };
 
-    return [
+    const base: PaletteAction[] = [
       {
-        id: 'go-top',
-        title: '返回顶部 · Live Clock',
-        subtitle: 'SECTION 00 // HERO',
-        keywords: 'top home hero clock 首页 顶部 时钟',
-        icon: <Clock size={15} />,
-        run: () => jump('#top'),
+        id: 'random-drop',
+        title: '🎲 随机抽一条奇闻盲盒',
+        subtitle: 'RANDOM DROP // LIVE',
+        keywords: 'random blindbox luck news 随机 盲盒 奇闻',
+        icon: <Dices size={15} />,
+        run: onRandomPick,
       },
       {
-        id: 'go-timeline',
-        title: '跳转 · 游标编年史',
-        subtitle: 'SECTION 01 // TIMELINE',
-        keywords: 'timeline chronicle log 时间轴 编年史',
-        icon: <Activity size={15} />,
-        run: () => jump('#timeline'),
+        id: 'refresh-news',
+        title: '立即刷新实时新闻流',
+        subtitle: 'EDGE API // BYPASS CACHE',
+        keywords: 'refresh sync reload news 刷新 同步 新闻',
+        icon: <RefreshCw size={15} />,
+        run: onRefreshNews,
+      },
+      {
+        id: 'go-radar',
+        title: '跳转 · 实时趣味情报局',
+        subtitle: 'SECTION 01 // RADAR',
+        keywords: 'radar news feed 新闻 雷达 情报',
+        icon: <Newspaper size={15} />,
+        run: () => jump('#radar'),
+      },
+      {
+        id: 'go-chronicle',
+        title: '跳转 · 历史上的今天',
+        subtitle: 'SECTION 02 // TODAY',
+        keywords: 'history today wiki 历史 今天',
+        icon: <History size={15} />,
+        run: () => jump('#chronicle'),
       },
       {
         id: 'go-reflex',
         title: '启动 · Chrono Reflex 反应测试',
         subtitle: 'LAB-01 // REFLEX',
-        keywords: 'reflex game speed ms test 反应 测试 游戏',
+        keywords: 'reflex game speed ms test 反应 测试',
         icon: <Activity size={15} />,
         run: () => jump('#lab-reflex'),
       },
@@ -76,7 +102,7 @@ export function CommandPalette({
         id: 'go-timer',
         title: '启动 · Pulse Timer 脉冲计时器',
         subtitle: 'LAB-02 // FOCUS',
-        keywords: 'timer pomodoro focus countdown 番茄钟 计时器',
+        keywords: 'timer pomodoro focus 番茄钟 计时器',
         icon: <Timer size={15} />,
         run: () => jump('#lab-timer'),
       },
@@ -84,23 +110,23 @@ export function CommandPalette({
         id: 'go-terminal',
         title: '跳转 · Mini Terminal 控制台',
         subtitle: 'LAB-03 // CONSOLE',
-        keywords: 'terminal console cli 终端 控制台',
+        keywords: 'terminal console cli 终端',
         icon: <TerminalSquare size={15} />,
         run: () => jump('#lab-terminal'),
       },
       {
-        id: 'go-now',
-        title: '跳转 · 此刻状态 Now',
-        subtitle: 'SECTION 03 // BENTO',
-        keywords: 'now stack connect 此刻 状态 技术栈',
+        id: 'go-top',
+        title: '返回顶部 · Live Clock',
+        subtitle: 'SECTION 00 // HERO',
+        keywords: 'top home clock 首页 顶部 时钟',
         icon: <Clock size={15} />,
-        run: () => jump('#now'),
+        run: () => jump('#top'),
       },
       {
         id: 'toggle-theme',
         title: theme === 'dark' ? '切换浅色模式 (Light Mode)' : '切换暗夜模式 (Dark Mode)',
         subtitle: 'SYSTEM // THEME',
-        keywords: 'theme dark light mode 主题 深色 浅色 暗夜',
+        keywords: 'theme dark light 主题 深色 浅色',
         icon: theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />,
         run: onToggleTheme,
       },
@@ -113,35 +139,38 @@ export function CommandPalette({
         run: onTriggerMatrix,
       },
       {
-        id: 'copy-domain',
-        title: '复制域名 · https://chronisil.fun',
-        subtitle: 'CLIPBOARD',
-        keywords: 'copy url domain link 复制 域名',
-        icon: <Copy size={15} />,
-        run: () => {
-          navigator.clipboard?.writeText('https://chronisil.fun').catch(() => {});
-        },
-      },
-      {
         id: 'open-github',
-        title: '打开 GitHub 仓库',
+        title: '打开 GitHub 源码仓库',
         subtitle: 'EXTERNAL // GITHUB',
-        keywords: 'github repo source code 仓库 源码',
+        keywords: 'github repo source 仓库 源码',
         icon: <ExternalLink size={15} />,
         run: () => window.open(SITE_PROFILE.repoUrl, '_blank', 'noreferrer'),
       },
     ];
-  }, [theme, onToggleTheme, onTriggerMatrix]);
+
+    const newsEntries: PaletteAction[] = newsItems.slice(0, 18).map((item) => ({
+      id: `news-${item.id}`,
+      title: item.title,
+      subtitle: `${item.category} // ${item.source}`,
+      keywords: `${item.title} ${item.source} ${item.category}`,
+      icon: <ExternalLink size={14} />,
+      run: () => window.open(item.url, '_blank', 'noreferrer'),
+    }));
+
+    return [...base, ...newsEntries];
+  }, [theme, newsItems, onToggleTheme, onTriggerMatrix, onRefreshNews, onRandomPick]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return actions;
-    return actions.filter(
-      (a) =>
-        a.title.toLowerCase().includes(q) ||
-        a.subtitle.toLowerCase().includes(q) ||
-        a.keywords.toLowerCase().includes(q),
-    );
+    if (!q) return actions.slice(0, 14);
+    return actions
+      .filter(
+        (a) =>
+          a.title.toLowerCase().includes(q) ||
+          a.subtitle.toLowerCase().includes(q) ||
+          a.keywords.toLowerCase().includes(q),
+      )
+      .slice(0, 16);
   }, [actions, query]);
 
   useEffect(() => {
@@ -199,7 +228,7 @@ export function CommandPalette({
             className="palette-input"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="输入指令或关键词... (如 matrix, theme, lab)"
+            placeholder="搜索指令或实时新闻标题... (如 space, matrix, 盲盒)"
           />
           <kbd className="kbd">ESC</kbd>
         </div>
@@ -207,7 +236,7 @@ export function CommandPalette({
         <div className="palette-list">
           {filtered.length === 0 ? (
             <div style={{ padding: '20px 14px', color: 'var(--muted)', fontSize: 12 }} className="mono">
-              NO MATCHING COMMANDS
+              NO MATCHING COMMANDS OR STORIES
             </div>
           ) : (
             filtered.map((item, idx) => (
@@ -222,11 +251,11 @@ export function CommandPalette({
                 }}
               >
                 <span className="palette-item-left">
-                  <span style={{ color: 'var(--accent-text)', display: 'inline-flex' }}>
+                  <span style={{ color: 'var(--accent-text)', display: 'inline-flex', flexShrink: 0 }}>
                     {item.icon}
                   </span>
-                  <span>
-                    <div className="palette-item-title">{item.title}</div>
+                  <span style={{ minWidth: 0 }}>
+                    <div className="palette-item-title truncate">{item.title}</div>
                     <div className="palette-item-sub">{item.subtitle}</div>
                   </span>
                 </span>
@@ -237,8 +266,8 @@ export function CommandPalette({
         </div>
 
         <div className="palette-foot">
-          <span>↑↓ NAVIGATE · ↵ EXECUTE</span>
-          <span>CHRONISIL CMD</span>
+          <span>↑↓ NAVIGATE · ↵ OPEN</span>
+          <span>{newsItems.length} LIVE STORIES INDEXED</span>
         </div>
       </div>
     </div>

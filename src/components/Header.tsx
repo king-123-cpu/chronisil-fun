@@ -20,14 +20,14 @@ export function Header({ theme, onToggleTheme, onOpenPalette }: HeaderProps) {
         </a>
 
         <nav className="header-nav" aria-label="Primary navigation">
-          <a href="#timeline" className="nav-link">
-            <span className="nav-idx">01</span>TIMELINE
+          <a href="#radar" className="nav-link">
+            <span className="nav-idx">01</span>RADAR
+          </a>
+          <a href="#chronicle" className="nav-link">
+            <span className="nav-idx">02</span>TODAY
           </a>
           <a href="#lab" className="nav-link">
-            <span className="nav-idx">02</span>LAB
-          </a>
-          <a href="#now" className="nav-link">
-            <span className="nav-idx">03</span>NOW
+            <span className="nav-idx">03</span>LAB
           </a>
         </nav>
 
